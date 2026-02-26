@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz de Literatura Española</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f39c12;
+            --bg: #f4f7f6;
+            --text: #2c3e50;
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .quiz-container {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        #progress {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        h1 { font-size: 1.5rem; color: var(--primary); }
+        
+        .question {
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        .options-container {
+            display: grid;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            text-align: left;
+        }
+
+        button:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #f0f7ff;
+        }
+
+        .correct { background-color: #2ecc71 !important; color: white; border-color: #27ae60 !important; }
+        .wrong { background-color: #e74c3c !important; color: white; border-color: #c0392b !important; }
+
+        .score-area { display: none; }
+        .btn-next {
+            margin-top: 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            display: none;
+            margin-left: auto;
+            margin-right: auto;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container" id="quiz">
+    <div class="progress-bar"><div id="progress"></div></div>
+    <div id="game">
+        <div class="question" id="question">Cargando pregunta...</div>
+        <div class="options-container" id="options"></div>
+        <button class="btn-next" id="next-btn" onclick="nextQuestion()">Siguiente Pregunta</button>
+    </div>
+    
+    <div class="score-area" id="score-area">
+        <h2>¡Cuestionario Terminado!</h2>
+        <p id="final-score"></p>
+        <button onclick="location.reload()" style="background: var(--secondary); color: white; border: none; text-align: center;">Reintentar</button>
+    </div>
+</div>
+
+<script>
+    // Datos extraídos de tu CSV
+    const quizData = [
+        { q: "¿Cuál es la estructura métrica característica del romancero?", a: "Serie indefinida de octosílabos con rima asonante en pares y sueltos los impares", options: ["Serie indefinida de octosílabos con rima asonante en pares y sueltos los impares", "Cuartetos de alejandrinos con rima consonante", "Endecasílabos en rima encadenada"] },
+        { q: "¿Qué rasgos definen el estilo de los romances?", a: "Brevedad, intensidad y empleo de palabras sencillas", options: ["Brevedad, intensidad y empleo de palabras sencillas", "Léxico muy culto y estructuras sintácticas complejas", "Narración extensa y detallada de batallas"] },
+        { q: "¿En qué momento suele comenzar un romance-escena?", a: "In media res (en mitad de la historia)", options: ["Desde el nacimiento del héroe", "In media res (en mitad de la historia)", "Con una introducción moralizante"] },
+        { q: "¿Dónde se detiene habitualmente la acción en un romance-escena?", a: "En el punto de mayor intensidad emocional o clímax", options: ["Tras la resolución del conflicto", "En el punto de mayor intensidad emocional o clímax", "En la presentación de los personajes"] },
+        { q: "¿Cómo se revela el nombre de Fernando de Rojas en La Celestina?", a: "A través de un acróstico escondido en los versos", options: ["Aparece en la portada principal", "A través de un acróstico escondido en los versos", "Lo menciona el protagonista en el acto final"] },
+        { q: "¿Cuál es el tema central de La Celestina?", a: "El amor como pasión destructiva y la codicia", options: ["El honor militar", "El amor como pasión destructiva y la codicia", "La búsqueda de la santidad"] },
+        { q: "¿Qué rasgos definen al personaje de Celestina?", a: "Es inteligente, astuta, codiciosa y experta en psicología humana", options: ["Es una mujer noble y bondadosa", "Es inteligente, astuta, codiciosa y experta en psicología humana", "Es un personaje secundario sin influencia"] },
+        { q: "¿Por qué el Lazarillo de Tormes fue prohibido por la Inquisición?", a: "Por su fuerte crítica a la Iglesia y al clero", options: ["Por ser aburrido", "Por su fuerte crítica a la Iglesia y al clero", "Por estar escrito en un lenguaje vulgar"] },
+        { q: "¿Qué representa el escudero en el Lazarillo?", a: "La obsesión por la honra y las apariencias", options: ["La riqueza de la nobleza española", "La obsesión por la honra y las apariencias", "La crueldad extrema contra los niños"] },
+        { q: "¿En qué consiste el 'determinismo' en la novela picaresca?", a: "La idea de que el pícaro no puede escapar de su origen social deshonroso", options: ["En que el destino está escrito por los dioses", "La idea de que el pícaro no puede escapar de su origen social deshonroso", "En que el esfuerzo siempre garantiza el éxito"] }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById('question');
+    const optionsContainer = document.getElementById('options');
+    const nextBtn = document.getElementById('next-btn');
+    const progressEl = document.getElementById('progress');
+
+    function loadQuestion() {
+        const current = quizData[currentIdx];
+        questionEl.innerText = current.q;
+        optionsContainer.innerHTML = '';
+        nextBtn.style.display = 'none';
+        
+        // Actualizar progreso
+        progressEl.style.width = `${(currentIdx / quizData.length) * 100}%`;
+
+        // Mezclar opciones para que no sea siempre la misma posición
+        const shuffledOptions = [...current.options].sort(() => Math.random() - 0.5);
+
+        shuffledOptions.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(btn, selected) {
+        const correct = quizData[currentIdx].a;
+        const allButtons = optionsContainer.querySelectorAll('button');
+        
+        allButtons.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            // Mostrar la correcta
+            allButtons.forEach(b => {
+                if (b.innerText === correct) b.classList.add('correct');
+            });
+        }
+        nextBtn.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < quizData.length) {
+            loadQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('game').style.display = 'none';
+        const scoreArea = document.getElementById('score-area');
+        scoreArea.style.display = 'block';
+        document.getElementById('final-score').innerText = `Has acertado ${score} de ${quizData.length} preguntas.`;
+        progressEl.style.width = '100%';
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
